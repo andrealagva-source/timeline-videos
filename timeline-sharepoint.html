@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timeline de Vídeos</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f13;
+    --surface: #18181f;
+    --surface2: #22222c;
+    --accent: #c8a96e;
+    --accent2: #7c6fcd;
+    --text: #f0ede8;
+    --muted: #7a7888;
+    --line: #2e2e3a;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    text-align: center;
+    padding: 48px 24px 16px;
+  }
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+  .header h1 span { color: var(--accent); }
+  .header p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-top: 8px;
+    font-weight: 300;
+  }
+
+  /* ── WRAPPER ── */
+  .wrapper {
+    padding: 32px 0 64px;
+    position: relative;
+  }
+
+  /* ── TIMELINE RAIL ── */
+  .rail-container {
+    position: relative;
+    padding: 0 40px;
+  }
+
+  .rail {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    overflow-x: auto;
+    padding-bottom: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent) var(--surface);
+  }
+  .rail::-webkit-scrollbar { height: 4px; }
+  .rail::-webkit-scrollbar-track { background: var(--surface); border-radius: 99px; }
+  .rail::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 99px; }
+
+  /* ── TIMELINE LINE ── */
+  .timeline-line {
+    position: absolute;
+    top: 174px; /* center of dot area */
+    left: 40px;
+    right: 40px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent) 8%, var(--accent2) 50%, var(--accent) 92%, transparent);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── ITEM ── */
+  .item {
+    flex: 0 0 260px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    padding: 0 12px;
+    animation: fadeUp 0.5s ease both;
+  }
+  .item:nth-child(1) { animation-delay: 0.05s; }
+  .item:nth-child(2) { animation-delay: 0.10s; }
+  .item:nth-child(3) { animation-delay: 0.15s; }
+  .item:nth-child(4) { animation-delay: 0.20s; }
+  .item:nth-child(5) { animation-delay: 0.25s; }
+  .item:nth-child(6) { animation-delay: 0.30s; }
+  .item:nth-child(7) { animation-delay: 0.35s; }
+  .item:nth-child(8) { animation-delay: 0.40s; }
+  .item:nth-child(9) { animation-delay: 0.45s; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Alternate layout: odd items video-top, even items video-bottom */
+  .item.top { flex-direction: column; }
+  .item.bottom { flex-direction: column-reverse; }
+
+  /* ── VIDEO CARD ── */
+  .video-card {
+    width: 100%;
+    background: var(--surface);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    cursor: pointer;
+  }
+  .video-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.5), 0 0 0 1px var(--accent);
+    border-color: var(--accent);
+  }
+
+  .video-wrapper {
+    position: relative;
+    padding-bottom: 56.25%;
+    background: var(--surface2);
+  }
+  .video-wrapper iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+  /* Placeholder when no URL */
+  .video-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .video-placeholder svg { opacity: 0.4; }
+
+  .video-info {
+    padding: 10px 12px 12px;
+  }
+  .video-label {
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    margin-bottom: 3px;
+  }
+  .video-title {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.35;
+  }
+
+  /* ── DOT + DATE ── */
+  .dot-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    position: relative;
+    z-index: 1;
+    padding: 12px 0;
+  }
+
+  .connector {
+    width: 1px;
+    height: 20px;
+    background: linear-gradient(to bottom, var(--accent), transparent);
+    opacity: 0.6;
+  }
+  .item.bottom .connector {
+    background: linear-gradient(to top, var(--accent), transparent);
+  }
+
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 0 4px rgba(200,169,110,0.15), 0 0 12px rgba(200,169,110,0.3);
+    transition: box-shadow 0.25s;
+    flex-shrink: 0;
+  }
+  .item:hover .dot {
+    box-shadow: 0 0 0 6px rgba(200,169,110,0.2), 0 0 20px rgba(200,169,110,0.5);
+  }
+
+  .date-badge {
+    margin-top: 6px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    background: var(--surface);
+    padding: 2px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+  }
+
+  /* ── SCROLL BUTTONS ── */
+  .scroll-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .scroll-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .scroll-btn.left { left: 0; }
+  .scroll-btn.right { right: 0; }
+
+  /* ── EDIT PANEL (instructions) ── */
+  .edit-note {
+    background: var(--surface);
+    border: 1px dashed var(--accent2);
+    border-radius: 10px;
+    margin: 0 40px 32px;
+    padding: 14px 20px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .edit-note strong { color: var(--accent); }
+  .edit-note code {
+    background: var(--bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.75rem;
+    color: var(--accent2);
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Nuestro <span>Recorrido</span></h1>
+  <p>Explora los momentos clave de nuestro proyecto</p>
+</div>
+
+<div class="wrapper">
+
+  <!-- Nota de edición (puedes eliminar este bloque una vez configurado) -->
+  <div class="edit-note">
+    <strong>📝 Cómo personalizar:</strong> Busca en el código la sección <code>const videos = [...]</code> y reemplaza cada <code>embedUrl</code> con la URL de incrustación de tu vídeo de OneDrive/Dropbox, y personaliza <code>title</code> y <code>date</code>. Para OneDrive: abre el vídeo → compartir → incrustar → copia la URL del src del iframe.
+  </div>
+
+  <div class="rail-container">
+    <div class="timeline-line"></div>
+
+    <button class="scroll-btn left" onclick="scroll(-1)" title="Anterior">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <button class="scroll-btn right" onclick="scroll(1)" title="Siguiente">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+
+    <div class="rail" id="rail"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  ✏️  EDITA AQUÍ TUS 9 VÍDEOS
+// ============================================================
+const videos = [
+  {
+    step: "Paso 01",
+    title: "Introducción al proyecto",
+    date: "Ene 2024",
+    embedUrl: "" // Pega aquí la URL de incrustación de OneDrive/Dropbox
+  },
+  {
+    step: "Paso 02",
+    title: "Análisis inicial",
+    date: "Feb 2024",
+    embedUrl: ""
+  },
+  {
+    step: "Paso 03",
+    title: "Diseño de la solución",
+    date: "Mar 2024",
+    embedUrl: ""
+  },
+  {
+    step: "Paso 04",
+    title: "Desarrollo fase 1",
+    date: "Abr 2024",
+    embedUrl: ""
+  },
+  {
+    step: "Paso 05",
+    title: "Revisión intermedia",
+    date: "May 2024",
+    embedUrl: ""
+  },
+  {
+    step: "Paso 06",
+    title: "Desarrollo fase 2",
+    date: "Jun 2024",
+    embedUrl: ""
+  },
+  {
+    step: "Paso 07",
+    title: "Pruebas y ajustes",
+    date: "Jul 2024",
+    embedUrl: ""
+  },
+  {
+    step: "Paso 08",
+    title: "Lanzamiento",
+    date: "Ago 2024",
+    embedUrl: ""
+  },
+  {
+    step: "Paso 09",
+    title: "Resultados y cierre",
+    date: "Sep 2024",
+    embedUrl: ""
+  }
+];
+// ============================================================
+
+const rail = document.getElementById('rail');
+
+videos.forEach((v, i) => {
+  const isTop = i % 2 === 0;
+  const item = document.createElement('div');
+  item.className = `item ${isTop ? 'top' : 'bottom'}`;
+
+  const videoContent = v.embedUrl
+    ? `<iframe src="${v.embedUrl}" allowfullscreen allow="autoplay; encrypted-media"></iframe>`
+    : `<div class="video-placeholder">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/>
+        </svg>
+        <span>Añade tu URL de vídeo</span>
+       </div>`;
+
+  item.innerHTML = `
+    <div class="video-card">
+      <div class="video-wrapper">${videoContent}</div>
+      <div class="video-info">
+        <div class="video-label">${v.step}</div>
+        <div class="video-title">${v.title}</div>
+      </div>
+    </div>
+    <div class="dot-area">
+      <div class="connector"></div>
+      <div class="dot"></div>
+      <div class="date-badge">${v.date}</div>
+    </div>
+  `;
+  rail.appendChild(item);
+});
+
+// Scroll buttons
+function scroll(dir) {
+  rail.scrollBy({ left: dir * 280, behavior: 'smooth' });
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') scroll(1);
+  if (e.key === 'ArrowLeft') scroll(-1);
+});
+</script>
+</body>
+</html>
